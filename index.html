@@ -8,9 +8,13 @@
   <style>
     html, body { margin: 0; height: 100%; overflow: hidden; background: #c98d5c; }
     canvas { display: block; }
+    #hint { position: fixed; left: 16px; bottom: 14px; font: 13px/1.4 system-ui, sans-serif;
+      color: #fff6ea; background: rgba(60, 25, 10, 0.45); padding: 6px 10px; border-radius: 6px;
+      pointer-events: none; }
   </style>
 </head>
 <body>
+  <div id="hint">W A S D para conducir · arrastra para mirar · rueda para zoom</div>
   <script type="module" src="/src/main.js"></script>
 </body>
 </html>

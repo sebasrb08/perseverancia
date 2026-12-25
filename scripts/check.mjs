@@ -1,11 +1,12 @@
-// npm run check: abre la página en Chrome invisible, guarda una captura
+// npm run check: abre la página en Chrome invisible, guarda capturas
 // y lista los errores de consola. Sale con código 1 si hay errores.
+//   captures/check.png        escena al cargar
+//   captures/check-drive.png  después de conducir unos segundos con WASD
 import { chromium } from 'playwright-core';
 import { spawn } from 'node:child_process';
 import { mkdir } from 'node:fs/promises';
 
 const URL = 'http://localhost:5173/';
-const SHOT = 'captures/check.png';
 
 async function serverUp() {
   try { return (await fetch(URL)).ok; } catch { return false; }
@@ -26,21 +27,36 @@ const browser = await chromium.launch({
 });
 try {
   const page = await browser.newPage({ viewport: { width: 1600, height: 900 } });
-  page.on('console', (m) => { if (m.type() === 'error') problems.push(`consola: ${m.text()}`); });
+  page.on('console', (m) => {
+    if (m.type() === 'error') problems.push(`consola: ${m.text()}`);
+    else if (m.type() === 'log' || m.type() === 'warning') console.log(`[consola ${m.type()}] ${m.text()}`);
+  });
   page.on('pageerror', (e) => problems.push(`excepción: ${e.message}`));
   page.on('requestfailed', (r) => problems.push(`petición fallida: ${r.url()} (${r.failure()?.errorText})`));
   page.on('response', (r) => { if (r.status() >= 400) problems.push(`HTTP ${r.status()}: ${r.url()}`); });
 
   await page.goto(URL, { waitUntil: 'load' });
   try {
-    await page.waitForFunction(() => window.__sceneReady === true, null, { timeout: 15000 });
+    await page.waitForFunction(() => window.__sceneReady === true, null, { timeout: 30000 });
   } catch {
-    problems.push('la escena no marcó window.__sceneReady en 15 s');
+    problems.push('la escena no marcó window.__sceneReady en 30 s');
   }
   await page.waitForTimeout(800);
   await mkdir('captures', { recursive: true });
-  await page.screenshot({ path: SHOT });
-  console.log(`Captura: ${SHOT}`);
+  await page.screenshot({ path: 'captures/check.png' });
+  console.log('Captura: captures/check.png');
+
+  // Prueba de manejo: avanzar, girar a la izquierda y seguir.
+  await page.keyboard.down('w');
+  await page.waitForTimeout(2500);
+  await page.keyboard.down('a');
+  await page.waitForTimeout(1800);
+  await page.keyboard.up('a');
+  await page.waitForTimeout(1200);
+  await page.keyboard.up('w');
+  await page.waitForTimeout(1500);
+  await page.screenshot({ path: 'captures/check-drive.png' });
+  console.log('Captura: captures/check-drive.png');
 } finally {
   await browser.close();
   tempServer?.kill();

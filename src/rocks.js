@@ -63,5 +63,7 @@ export function createRocks() {
     mesh.receiveShadow = true;
     group.add(mesh);
   }
+  // Las rocas grandes son obstáculos para el rover; los guijarros se pueden pisar.
+  group.userData.obstacles = items.filter((it) => it.s > 0.55).map((it) => ({ x: it.x, z: it.z, r: it.s * 0.9 }));
   return group;
 }
